@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Jeu du Pouce">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <meta name="theme-color" content="#0b0d17">
+  <title>Jeu du Pouce &amp; Roulette</title>
+
+  <style>
+    :root {
+      --bg-dark: #0b0d17;
+      --bg-card: #121629;
+      --bg-glass: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --neon-cyan: #00f2fe;
+      --neon-purple: #a855f7;
+      --neon-pink: #ff2e93;
+      --neon-green: #00ff9d;
+      --neon-amber: #ffbe0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      background: radial-gradient(circle at top, #181e3a 0%, var(--bg-dark) 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    button {
+      touch-action: manipulation;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       NAVIGATION ONGLETS
+       ===================================================================== */
+    .top-nav {
+      flex-shrink: 0;
+      padding: 12px 14px 8px;
+      background: rgba(11, 13, 23, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 242, 254, 0.3);
+    }
+
+    /* =====================================================================
+       VUES
+       ===================================================================== */
+    .view {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* =====================================================================
+       ONGLET 1 : POUCE
+       ===================================================================== */
+    .thumb-controls {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .mode-group {
+      display: flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 7px 13px;
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(168, 85, 247, 0.35);
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 6px;
+    }
+
+    .stepper.hidden {
+      display: none;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-btn:active {
+      transform: scale(0.9);
+    }
+
+    .step-val {
+      min-width: 22px;
+      text-align: center;
+      font-size: 0.92rem;
+      font-weight: 900;
+      color: var(--neon-cyan);
+    }
+
+    /* Zone multi-touch dédiée : touch-action: none STRICTEMENT ici */
+    .touch-wrapper {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      margin: 0 12px 12px;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: radial-gradient(circle at center, #141930 0%, #090b14 100%);
+      box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.65);
+    }
+
+    #touch-area {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    #thumbCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .empty-prompt {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .empty-prompt.hidden {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+
+    .pulse-icon {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      margin-bottom: 14px;
+      background: rgba(0, 242, 254, 0.08);
+      border: 2px solid rgba(0, 242, 254, 0.45);
+      box-shadow: 0 0 26px rgba(0, 242, 254, 0.25);
+      animation: breathe 2.2s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(0, 242, 254, 0.2); }
+      50% { transform: scale(1.06); box-shadow: 0 0 34px rgba(168, 85, 247, 0.4); }
+    }
+
+    .prompt-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    .prompt-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      max-width: 270px;
+      line-height: 1.45;
+    }
+
+    .status-pill {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(18, 22, 41, 0.92);
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .status-pill.visible {
+      opacity: 1;
+    }
+
+    /* Bandeau figé en fin de tirage */
+    .result-bar {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: rgba(18, 22, 41, 0.94);
+      border: 1px solid rgba(0, 242, 254, 0.5);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(16px);
+      pointer-events: none;
+      transition: all 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
+    }
+
+    .result-bar.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .result-label {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--neon-cyan);
+    }
+
+    .new-round-btn {
+      border: none;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #ffffff;
+      font-size: 0.88rem;
+      font-weight: 900;
+      box-shadow: 0 4px 16px rgba(168, 85, 247, 0.4);
+      white-space: nowrap;
+    }
+
+    .new-round-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* =====================================================================
+       ONGLET 2 : ROULETTE
+       ===================================================================== */
+    #wheelView {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 28px;
+    }
+
+    .wheel-layout {
+      max-width: 460px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(84vw, 320px);
+      height: min(84vw, 320px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+      filter: drop-shadow(0 0 22px rgba(168, 85, 247, 0.25));
+    }
+
+    .spin-btn {
+      width: 100%;
+      max-width: 320px;
+      border: none;
+      border-radius: 999px;
+      padding: 15px 24px;
+      background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple), var(--neon-cyan));
+      color: #ffffff;
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 24px rgba(168, 85, 247, 0.42);
+    }
+
+    .spin-btn:active {
+      transform: scale(0.97);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .badge-count {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0b0d17;
+      background: var(--neon-cyan);
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .name-input {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(11, 13, 23, 0.85);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .name-input:focus {
+      border-color: var(--neon-cyan);
+    }
+
+    .name-input::placeholder {
+      color: #64748b;
+    }
+
+    .add-btn {
+      width: 46px;
+      height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .chips-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .chip.eliminated {
+      opacity: 0.42;
+      text-decoration: line-through;
+    }
+
+    .chip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip-del {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-names {
+      width: 100%;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      padding: 6px 0;
+    }
+
+    /* Toggle Mode Élimination */
+    .elim-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .elim-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .elim-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .elim-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--neon-pink);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    .reset-elim-btn {
+      width: 100%;
+      border: 1px solid rgba(0, 242, 254, 0.4);
+      background: rgba(0, 242, 254, 0.1);
+      color: var(--neon-cyan);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 12px;
+      display: none;
+    }
+
+    .reset-elim-btn.visible {
+      display: block;
+    }
+
+    /* =====================================================================
+       POPUP VICTOIRE + CONFETTIS
+       ===================================================================== */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 110;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 9, 17, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 330px;
+      background: linear-gradient(160deg, #171c36 0%, #0e1121 100%);
+      border: 1px solid rgba(0, 242, 254, 0.45);
+      border-radius: 24px;
+      padding: 28px 20px;
+      text-align: center;
+      box-shadow: 0 20px 54px rgba(0, 0, 0, 0.7), 0 0 32px rgba(168, 85, 247, 0.25);
+      transform: scale(0.92);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.visible .modal-card {
+      transform: scale(1);
+    }
+
+    .modal-emoji {
+      font-size: 2.8rem;
+      margin-bottom: 8px;
+    }
+
+    .modal-sub {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--neon-cyan);
+      margin-bottom: 8px;
+    }
+
+    .modal-winner {
+      font-size: 2.1rem;
+      font-weight: 900;
+      color: #ffffff;
+      word-break: break-word;
+      margin-bottom: 20px;
+      text-shadow: 0 0 18px rgba(0, 242, 254, 0.45);
+    }
+
+    .modal-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #ffffff;
+      font-size: 0.96rem;
+      font-weight: 900;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRE D'ONGLETS -->
+  <header class="top-nav">
+    <nav class="tabs-bar" role="tablist">
+      <button type="button" class="tab-btn active" id="tabThumb" role="tab" aria-selected="true">👆 Pouce</button>
+      <button type="button" class="tab-btn" id="tabWheel" role="tab" aria-selected="false">🎡 Roulette</button>
+    </nav>
+  </header>
+
+  <!-- =======================================================================
+       ONGLET 1 : POUCE
+       ======================================================================= -->
+  <section class="view active" id="thumbView">
+    <div class="thumb-controls">
+      <div class="mode-group">
+        <button type="button" class="mode-btn active" data-mode="winner">Gagnants</button>
+        <button type="button" class="mode-btn" data-mode="teams">Équipes</button>
+        <button type="button" class="mode-btn" data-mode="order">Ordre</button>
+      </div>
+      <div class="stepper" id="stepper">
+        <button type="button" class="step-btn" id="stepMinus" aria-label="Moins">−</button>
+        <span class="step-val" id="stepVal">1</span>
+        <button type="button" class="step-btn" id="stepPlus" aria-label="Plus">+</button>
+      </div>
+    </div>
+
+    <div class="touch-wrapper">
+      <!-- Zone multi-touch STRICTEMENT isolée -->
+      <div id="touch-area">
+        <canvas id="thumbCanvas"></canvas>
+      </div>
+
+      <div class="empty-prompt" id="emptyPrompt">
+        <div class="pulse-icon">👆</div>
+        <div class="prompt-title">Posez vos pouces !</div>
+        <div class="prompt-sub" id="promptSub">Posez au moins 2 doigts sur l'écran pour lancer le décompte de 3 secondes.</div>
+      </div>
+
+      <div class="status-pill" id="statusPill"></div>
+
+      <div class="result-bar" id="resultBar">
+        <span class="result-label" id="resultLabel">Résultat figé !</span>
+        <button type="button" class="new-round-btn" id="newRoundBtn">↻ Nouveau tour</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =======================================================================
+       ONGLET 2 : ROULETTE
+       ======================================================================= -->
+  <section class="view" id="wheelView">
+    <div class="wheel-layout">
+      <div class="wheel-stage">
+        <canvas id="wheelCanvas"></canvas>
+      </div>
+
+      <button type="button" class="spin-btn" id="spinBtn">LANCER LA ROULETTE</button>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Participants</span>
+          <span class="badge-count" id="namesCount">0</span>
+        </div>
+
+        <div class="add-row">
+          <input type="text" id="nameInput" class="name-input" placeholder="Ajouter un prénom..." maxlength="24" autocomplete="off">
+          <button type="button" class="add-btn" id="addNameBtn" aria-label="Ajouter">+</button>
+        </div>
+
+        <div class="chips-list" id="chipsList"></div>
+
+        <div class="elim-row">
+          <div class="elim-info">
+            <span class="elim-label">Mode élimination</span>
+            <span class="elim-sub">Retire le gagnant du tour suivant</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="elimToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <button type="button" class="reset-elim-btn" id="resetElimBtn">↻ Réinitialiser les joueurs éliminés</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFETTIS + POPUP -->
+  <canvas id="confettiCanvas"></canvas>
+  <div class="modal-backdrop" id="winnerModal">
+    <div class="modal-card">
+      <div class="modal-emoji">🎉</div>
+      <div class="modal-sub">Le gagnant est</div>
+      <div class="modal-winner" id="modalWinnerName">...</div>
+      <button type="button" class="modal-btn" id="modalCloseBtn">Continuer</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. AUDIO WEB AUDIO API & VIBRATIONS
+      // =========================================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function playTone(freq, duration, type = 'sine', volume = 0.11, delay = 0) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      const SFX = {
+        touch: () => playTone(340 + Math.random() * 180, 0.07, 'sine', 0.08),
+        tick: (sec) => playTone(sec === 1 ? 760 : sec === 2 ? 590 : 440, 0.11, 'triangle', 0.11),
+        wheelTick: () => playTone(900 + Math.random() * 140, 0.025, 'triangle', 0.06),
+        win: () => {
+          playTone(523.25, 0.28, 'sine', 0.12, 0);
+          playTone(659.25, 0.28, 'sine', 0.12, 0.07);
+          playTone(783.99, 0.36, 'sine', 0.13, 0.14);
+          playTone(1046.5, 0.5, 'triangle', 0.11, 0.21);
+        }
+      };
+
+      function vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 2. NAVIGATION ONGLETS
+      // =========================================================================
+      const tabThumb = document.getElementById('tabThumb');
+      const tabWheel = document.getElementById('tabWheel');
+      const thumbView = document.getElementById('thumbView');
+      const wheelView = document.getElementById('wheelView');
+      let activeTab = 'thumb';
+
+      function switchTab(tab) {
+        activeTab = tab;
+        const isThumb = tab === 'thumb';
+        tabThumb.classList.toggle('active', isThumb);
+        tabThumb.setAttribute('aria-selected', String(isThumb));
+        tabWheel.classList.toggle('active', !isThumb);
+        tabWheel.setAttribute('aria-selected', String(!isThumb));
+        thumbView.classList.toggle('active', isThumb);
+        wheelView.classList.toggle('active', !isThumb);
+
+        if (isThumb) {
+          resizeThumbCanvas();
+        } else {
+          resizeWheelCanvas();
+          drawWheel();
+        }
+      }
+
+      tabThumb.addEventListener('click', () => { ensureAudio(); switchTab('thumb'); });
+      tabWheel.addEventListener('click', () => { ensureAudio(); switchTab('wheel'); });
+
+      // =========================================================================
+      // 3. ONGLET 1 : JEU DU POUCE (12 COULEURS NÉON + RÉSULTATS FIGÉS)
+      // =========================================================================
+      const touchArea = document.getElementById('touch-area');
+      const thumbCanvas = document.getElementById('thumbCanvas');
+      const tCtx = thumbCanvas.getContext('2d');
+      const modeBtns = document.querySelectorAll('.mode-btn');
+      const stepper = document.getElementById('stepper');
+      const stepMinus = document.getElementById('stepMinus');
+      const stepPlus = document.getElementById('stepPlus');
+      const stepVal = document.getElementById('stepVal');
+      const emptyPrompt = document.getElementById('emptyPrompt');
+      const promptSub = document.getElementById('promptSub');
+      const statusPill = document.getElementById('statusPill');
+      const resultBar = document.getElementById('resultBar');
+      const resultLabel = document.getElementById('resultLabel');
+      const newRoundBtn = document.getElementById('newRoundBtn');
+
+      const COUNTDOWN_MS = 3000;
+      const BASE_RADIUS = 45;
+
+      // 12 couleurs néon distinctes
+      const NEON_PALETTE = [
+        { hex: '#00f2fe', rgb: '0, 242, 254' },   // Cyan
+        { hex: '#ff2e93', rgb: '255, 46, 147' },  // Rose néon
+        { hex: '#00ff9d', rgb: '0, 255, 157' },   // Vert menthe
+        { hex: '#ffbe0b', rgb: '255, 190, 11' },  // Jaune or
+        { hex: '#a855f7', rgb: '168, 85, 247' },  // Violet
+        { hex: '#ff6b35', rgb: '255, 107, 53' },  // Orange
+        { hex: '#38bdf8', rgb: '56, 189, 248' },  // Bleu ciel
+        { hex: '#f43f5e', rgb: '244, 63, 94' },   // Rouge corail
+        { hex: '#a3e635', rgb: '163, 230, 53' },  // Lime
+        { hex: '#e879f9', rgb: '232, 121, 249' }, // Fuchsia
+        { hex: '#2dd4bf', rgb: '45, 212, 191' },  // Turquoise
+        { hex: '#facc15', rgb: '250, 204, 21' }   // Citron
+      ];
+
+      const TEAM_PALETTE = [
+        { label: 'Éq. 1', hex: '#00f2fe', rgb: '0, 242, 254' },
+        { label: 'Éq. 2', hex: '#ff2e93', rgb: '255, 46, 147' },
+        { label: 'Éq. 3', hex: '#00ff9d', rgb: '0, 255, 157' },
+        { label: 'Éq. 4', hex: '#ffbe0b', rgb: '255, 190, 11' }
+      ];
+
+      const thumbState = {
+        mode: 'winner',      // 'winner' | 'teams' | 'order'
+        winnerCount: 1,      // 1 à 10
+        teamCount: 2,        // 2 à 4
+        phase: 'idle',       // 'idle' | 'counting' | 'resolved'
+        countdownStart: 0,
+        lastSec: 0,
+        colorCursor: 0
+      };
+
+      const fingers = new Map();
+      let tWidth = 300;
+      let tHeight = 400;
+
+      function resizeThumbCanvas() {
+        const rect = touchArea.getBoundingClientRect();
+        tWidth = Math.max(100, rect.width);
+        tHeight = Math.max(100, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        thumbCanvas.width = Math.floor(tWidth * dpr);
+        thumbCanvas.height = Math.floor(tHeight * dpr);
+        tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeThumbCanvas);
+      window.addEventListener('orientationchange', () => setTimeout(resizeThumbCanvas, 120));
+      resizeThumbCanvas();
+
+      function getMinFingers() {
+        if (thumbState.mode === 'winner') return Math.max(2, thumbState.winnerCount + 1);
+        if (thumbState.mode === 'teams') return Math.max(2, thumbState.teamCount);
+        return 2;
+      }
+
+      function updateThumbUI() {
+        if (thumbState.mode === 'winner') {
+          stepper.classList.remove('hidden');
+          stepVal.textContent = thumbState.winnerCount;
+          promptSub.textContent = thumbState.winnerCount === 1
+            ? 'Posez au moins 2 doigts pour tirer 1 gagnant.'
+            : `Posez au moins ${thumbState.winnerCount + 1} doigts pour tirer ${thumbState.winnerCount} gagnants.`;
+        } else if (thumbState.mode === 'teams') {
+          stepper.classList.remove('hidden');
+          stepVal.textContent = thumbState.teamCount;
+          promptSub.textContent = `Posez au moins ${thumbState.teamCount} doigts pour former ${thumbState.teamCount} équipes.`;
+        } else {
+          stepper.classList.add('hidden');
+          promptSub.textContent = 'Posez au moins 2 doigts pour obtenir un ordre de passage (1, 2, 3...).';
+        }
+
+        emptyPrompt.classList.toggle('hidden', fingers.size > 0);
+        resultBar.classList.toggle('visible', thumbState.phase === 'resolved');
+
+        const minReq = getMinFingers();
+        if (thumbState.phase === 'idle' && fingers.size > 0 && fingers.size < minReq) {
+          const missing = minReq - fingers.size;
+          statusPill.textContent = missing === 1 ? 'Encore 1 doigt requis…' : `Encore ${missing} doigts requis…`;
+          statusPill.classList.add('visible');
+        } else {
+          statusPill.classList.remove('visible');
+        }
+      }
+
+      function evaluateCountdown() {
+        if (thumbState.phase === 'resolved') return;
+        if (fingers.size >= getMinFingers()) {
+          thumbState.phase = 'counting';
+          thumbState.countdownStart = performance.now();
+          thumbState.lastSec = 3;
+          SFX.tick(3);
+          vibrate(15);
+        } else {
+          thumbState.phase = 'idle';
+          thumbState.countdownStart = 0;
+          thumbState.lastSec = 0;
+        }
+        updateThumbUI();
+      }
+
+      function shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function resolveThumbRound() {
+        thumbState.phase = 'resolved';
+        const list = shuffle(Array.from(fingers.values()));
+
+        // Figer tous les cercles même quand les doigts sont levés
+        list.forEach(f => { f.frozen = true; });
+
+        if (thumbState.mode === 'winner') {
+          const winners = list.slice(0, thumbState.winnerCount);
+          const winSet = new Set(winners.map(f => f.id));
+          list.forEach(f => {
+            if (winSet.has(f.id)) {
+              f.status = 'winner';
+              f.badge = '★';
+            } else {
+              f.status = 'loser';
+              f.badge = '';
+            }
+          });
+          resultLabel.textContent = thumbState.winnerCount > 1
+            ? `${thumbState.winnerCount} gagnants choisis !`
+            : 'Gagnant choisi !';
+        } else if (thumbState.mode === 'teams') {
+          list.forEach((f, i) => {
+            const team = TEAM_PALETTE[i % thumbState.teamCount];
+            f.status = 'team';
+            f.hex = team.hex;
+            f.rgb = team.rgb;
+            f.badge = team.label;
+          });
+          resultLabel.textContent = `${thumbState.teamCount} équipes formées !`;
+        } else {
+          list.forEach((f, i) => {
+            f.status = 'order';
+            f.orderNum = i + 1;
+            f.badge = String(i + 1);
+          });
+          resultLabel.textContent = 'Ordre de passage figé !';
+        }
+
+        SFX.win();
+        vibrate([45, 35, 85]);
+        updateThumbUI();
+      }
+
+      function resetThumbRound() {
+        fingers.clear();
+        thumbState.phase = 'idle';
+        thumbState.countdownStart = 0;
+        thumbState.lastSec = 0;
+        updateThumbUI();
+      }
+
+      // Événements multi-touch STRICTEMENT isolés sur #touch-area
+      touchArea.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        ensureAudio();
+        if (thumbState.phase === 'resolved') return;
+        const rect = touchArea.getBoundingClientRect();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          const col = NEON_PALETTE[thumbState.colorCursor % NEON_PALETTE.length];
+          thumbState.colorCursor++;
+          fingers.set(t.identifier, {
+            id: t.identifier,
+            x: t.clientX - rect.left,
+            y: t.clientY - rect.top,
+            hex: col.hex,
+            rgb: col.rgb,
+            status: 'active',
+            badge: '',
+            orderNum: 0,
+            frozen: false,
+            scale: 0.25
+          });
+          SFX.touch();
+          vibrate(10);
+        }
+        evaluateCountdown();
+      }, { passive: false });
+
+      touchArea.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (thumbState.phase === 'resolved') return;
+        const rect = touchArea.getBoundingClientRect();
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          const f = fingers.get(t.identifier);
+          if (f && !f.frozen) {
+            f.x = t.clientX - rect.left;
+            f.y = t.clientY - rect.top;
+          }
+        }
+      }, { passive: false });
+
+      function handleTouchEnd(e) {
+        e.preventDefault();
+        if (thumbState.phase === 'resolved') return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          fingers.delete(e.changedTouches[i].identifier);
+        }
+        evaluateCountdown();
+      }
+
+      touchArea.addEventListener('touchend', handleTouchEnd, { passive: false });
+      touchArea.addEventListener('touchcancel', handleTouchEnd, { passive: false });
+
+      // Contrôles de modes
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          ensureAudio();
+          const m = btn.dataset.mode;
+          if (m === thumbState.mode) return;
+          thumbState.mode = m;
+          modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+          if (thumbState.phase === 'resolved') resetThumbRound();
+          else evaluateCountdown();
+          updateThumbUI();
+        });
+      });
+
+      stepMinus.addEventListener('click', () => {
+        ensureAudio();
+        if (thumbState.mode === 'winner' && thumbState.winnerCount > 1) thumbState.winnerCount--;
+        else if (thumbState.mode === 'teams' && thumbState.teamCount > 2) thumbState.teamCount--;
+        if (thumbState.phase === 'resolved') resetThumbRound();
+        else evaluateCountdown();
+        updateThumbUI();
+      });
+
+      stepPlus.addEventListener('click', () => {
+        ensureAudio();
+        if (thumbState.mode === 'winner' && thumbState.winnerCount < 10) thumbState.winnerCount++;
+        else if (thumbState.mode === 'teams' && thumbState.teamCount < 4) thumbState.teamCount++;
+        if (thumbState.phase === 'resolved') resetThumbRound();
+        else evaluateCountdown();
+        updateThumbUI();
+      });
+
+      newRoundBtn.addEventListener('click', () => {
+        ensureAudio();
+        resetThumbRound();
+      });
+
+      // Boucle de rendu 60fps
+      function renderThumb(now) {
+        if (activeTab === 'thumb') {
+          tCtx.clearRect(0, 0, tWidth, tHeight);
+
+          let progress = 0;
+          let secLeft = 0;
+          if (thumbState.phase === 'counting') {
+            const elapsed = now - thumbState.countdownStart;
+            progress = Math.min(1, elapsed / COUNTDOWN_MS);
+            secLeft = Math.ceil((COUNTDOWN_MS - elapsed) / 1000);
+            if (secLeft > 0 && secLeft < thumbState.lastSec) {
+              thumbState.lastSec = secLeft;
+              SFX.tick(secLeft);
+              vibrate(15);
+            }
+            if (elapsed >= COUNTDOWN_MS) {
+              resolveThumbRound();
+            }
+          }
+
+          // Gros chiffre de décompte en arrière-plan
+          if (thumbState.phase === 'counting' && secLeft > 0) {
+            tCtx.save();
+            tCtx.font = '900 120px -apple-system, BlinkMacSystemFont, sans-serif';
+            tCtx.textAlign = 'center';
+            tCtx.textBaseline = 'middle';
+            tCtx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+            tCtx.fillText(String(secLeft), tWidth / 2, tHeight / 2);
+            tCtx.restore();
+          }
+
+          // Rendu des cercles (actifs ou figés)
+          fingers.forEach(f => {
+            f.scale += (1 - f.scale) * 0.22;
+            const pulse = Math.sin(now * 0.006 + f.id) * 3.5;
+            let radius = BASE_RADIUS * f.scale;
+            let alpha = 1;
+
+            if (f.status === 'loser') {
+              alpha = 0.18;
+              radius *= 0.82;
+            } else if (f.status === 'winner') {
+              radius = (BASE_RADIUS + 10 + Math.sin(now * 0.01) * 3) * f.scale;
+            } else if (f.status === 'order') {
+              radius = (BASE_RADIUS + 6) * f.scale;
+            }
+
+            tCtx.save();
+            tCtx.globalAlpha = alpha;
+
+            // Halo néon
+            const grad = tCtx.createRadialGradient(f.x, f.y, radius * 0.2, f.x, f.y, radius * 2);
+            grad.addColorStop(0, `rgba(${f.rgb}, 0.45)`);
+            grad.addColorStop(1, `rgba(${f.rgb}, 0)`);
+            tCtx.fillStyle = grad;
+            tCtx.beginPath();
+            tCtx.arc(f.x, f.y, radius * 2, 0, Math.PI * 2);
+            tCtx.fill();
+
+            // Anneau externe pulsant
+            tCtx.beginPath();
+            tCtx.arc(f.x, f.y, radius + 9 + pulse, 0, Math.PI * 2);
+            tCtx.strokeStyle = `rgba(${f.rgb}, 0.38)`;
+            tCtx.lineWidth = 2.5;
+            tCtx.stroke();
+
+            // Cercle principal
+            tCtx.beginPath();
+            tCtx.arc(f.x, f.y, radius, 0, Math.PI * 2);
+            tCtx.fillStyle = f.frozen ? `rgba(${f.rgb}, 0.34)` : `rgba(${f.rgb}, 0.22)`;
+            tCtx.fill();
+            tCtx.lineWidth = f.status === 'winner' ? 5 : 3.5;
+            tCtx.strokeStyle = f.hex;
+            tCtx.stroke();
+
+            // Arc de progression pendant le décompte
+            if (thumbState.phase === 'counting') {
+              tCtx.beginPath();
+              tCtx.arc(f.x, f.y, radius + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+              tCtx.strokeStyle = '#ffffff';
+              tCtx.lineWidth = 4;
+              tCtx.lineCap = 'round';
+              tCtx.stroke();
+            }
+
+            // Badges / Gros numéros figés
+            if (f.badge) {
+              tCtx.fillStyle = '#ffffff';
+              tCtx.textAlign = 'center';
+              tCtx.textBaseline = 'middle';
+              tCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+              tCtx.shadowBlur = 10;
+
+              if (f.status === 'order') {
+                tCtx.font = '900 46px -apple-system, BlinkMacSystemFont, sans-serif';
+                tCtx.fillText(f.badge, f.x, f.y + 2);
+              } else if (f.status === 'team') {
+                tCtx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
+                tCtx.fillText(f.badge, f.x, f.y + 1);
+              } else {
+                tCtx.font = '900 38px -apple-system, BlinkMacSystemFont, sans-serif';
+                tCtx.fillText(f.badge, f.x, f.y + 2);
+              }
+            }
+
+            tCtx.restore();
+          });
+        }
+        requestAnimationFrame(renderThumb);
+      }
+
+      updateThumbUI();
+      requestAnimationFrame(renderThumb);
+
+      // =========================================================================
+      // 4. ONGLET 2 : ROULETTE (CANVAS + ÉLIMINATION + CONFETTIS)
+      // =========================================================================
+      const wheelCanvas = document.getElementById('wheelCanvas');
+      const wCtx = wheelCanvas.getContext('2d');
+      const spinBtn = document.getElementById('spinBtn');
+      const nameInput = document.getElementById('nameInput');
+      const addNameBtn = document.getElementById('addNameBtn');
+      const chipsList = document.getElementById('chipsList');
+      const namesCount = document.getElementById('namesCount');
+      const elimToggle = document.getElementById('elimToggle');
+      const resetElimBtn = document.getElementById('resetElimBtn');
+      const winnerModal = document.getElementById('winnerModal');
+      const modalWinnerName = document.getElementById('modalWinnerName');
+      const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+      const STORAGE_KEY = 'jeu_du_pouce_roulette_v2';
+      const DEFAULT_NAMES = ['Alex', 'Sam', 'Léo', 'Inès', 'Maya'];
+
+      let players = []; // [{ name: string, eliminated: boolean }]
+
+      function loadPlayers() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (Array.isArray(saved) && saved.length > 0) {
+            players = saved.map(item => typeof item === 'string'
+              ? { name: item, eliminated: false }
+              : { name: String(item.name || ''), eliminated: Boolean(item.eliminated) }
+            ).filter(p => p.name);
+            return;
+          }
+        } catch (e) {}
+        players = DEFAULT_NAMES.map(name => ({ name, eliminated: false }));
+      }
+
+      function savePlayers() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(players));
+        } catch (e) {}
+      }
+
+      function getActivePlayers() {
+        return players.filter(p => !p.eliminated);
+      }
+
+      const wheelState = {
+        angle: 0,
+        velocity: 0,
+        spinning: false,
+        lastSeg: -1
+      };
+
+      let wSize = 300;
+
+      function resizeWheelCanvas() {
+        const rect = wheelCanvas.getBoundingClientRect();
+        wSize = Math.max(220, Math.floor(rect.width || 300));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        wheelCanvas.width = Math.floor(wSize * dpr);
+        wheelCanvas.height = Math.floor(wSize * dpr);
+        wCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', () => {
+        if (activeTab === 'wheel') {
+          resizeWheelCanvas();
+          drawWheel();
+        }
+      });
+
+      function renderChips() {
+        chipsList.innerHTML = '';
+        const active = getActivePlayers();
+        const eliminatedCount = players.length - active.length;
+
+        namesCount.textContent = `${active.length}/${players.length}`;
+        spinBtn.disabled = active.length < 2 || wheelState.spinning;
+        resetElimBtn.classList.toggle('visible', eliminatedCount > 0);
+
+        if (players.length === 0) {
+          chipsList.innerHTML = '<div class="empty-names">Ajoutez au moins 2 prénoms pour lancer la roulette.</div>';
+          return;
+        }
+
+        players.forEach((p, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'chip' + (p.eliminated ? ' eliminated' : '');
+
+          const dot = document.createElement('span');
+          dot.className = 'chip-dot';
+          dot.style.background = NEON_PALETTE[idx % NEON_PALETTE.length].hex;
+
+          const span = document.createElement('span');
+          span.textContent = p.name;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'chip-del';
+          delBtn.setAttribute('aria-label', 'Supprimer');
+          delBtn.textContent = '×';
+          delBtn.addEventListener('click', () => {
+            if (wheelState.spinning) return;
+            players.splice(idx, 1);
+            savePlayers();
+            renderChips();
+            drawWheel();
+          });
+
+          chip.appendChild(dot);
+          chip.appendChild(span);
+          chip.appendChild(delBtn);
+          chipsList.appendChild(chip);
+        });
+      }
+
+      function addName() {
+        const val = nameInput.value.trim();
+        if (!val) return;
+        players.push({ name: val, eliminated: false });
+        nameInput.value = '';
+        savePlayers();
+        renderChips();
+        drawWheel();
+        SFX.touch();
+      }
+
+      addNameBtn.addEventListener('click', addName);
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') addName();
+      });
+
+      resetElimBtn.addEventListener('click', () => {
+        if (wheelState.spinning) return;
+        players.forEach(p => { p.eliminated = false; });
+        savePlayers();
+        renderChips();
+        drawWheel();
+        SFX.touch();
+      });
+
+      function drawWheel() {
+        wCtx.clearRect(0, 0, wSize, wSize);
+        const cx = wSize / 2;
+        const cy = wSize / 2;
+        const radius = wSize / 2 - 18;
+
+        // Anneau lumineux extérieur
+        wCtx.save();
+        wCtx.beginPath();
+        wCtx.arc(cx, cy, radius + 5, 0, Math.PI * 2);
+        wCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        wCtx.lineWidth = 4;
+        wCtx.stroke();
+        wCtx.restore();
+
+        const active = getActivePlayers();
+        const count = active.length;
+
+        if (count === 0) {
+          wCtx.beginPath();
+          wCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+          wCtx.fillStyle = '#121629';
+          wCtx.fill();
+          wCtx.fillStyle = '#94a3b8';
+          wCtx.font = '700 14px -apple-system, sans-serif';
+          wCtx.textAlign = 'center';
+          wCtx.textBaseline = 'middle';
+          wCtx.fillText('Ajoutez des prénoms', cx, cy);
+          return;
+        }
+
+        const arc = (Math.PI * 2) / count;
+
+        for (let i = 0; i < count; i++) {
+          const start = wheelState.angle + i * arc;
+          const end = start + arc;
+          const col = NEON_PALETTE[i % NEON_PALETTE.length];
+
+          wCtx.beginPath();
+          wCtx.moveTo(cx, cy);
+          wCtx.arc(cx, cy, radius, start, end);
+          wCtx.closePath();
+          wCtx.fillStyle = col.hex;
+          wCtx.fill();
+          wCtx.lineWidth = 2;
+          wCtx.strokeStyle = '#0b0d17';
+          wCtx.stroke();
+
+          wCtx.save();
+          wCtx.translate(cx, cy);
+          wCtx.rotate(start + arc / 2);
+          wCtx.textAlign = 'right';
+          wCtx.textBaseline = 'middle';
+          wCtx.fillStyle = '#0b0d17';
+          const fontSize = Math.max(11, Math.min(16, Math.floor(155 / Math.max(count, 5))));
+          wCtx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+          const label = active[i].name.length > 12 ? active[i].name.slice(0, 11) + '…' : active[i].name;
+          wCtx.fillText(label, radius - 14, 1);
+          wCtx.restore();
+        }
+
+        // Moyeu central
+        wCtx.beginPath();
+        wCtx.arc(cx, cy, 22, 0, Math.PI * 2);
+        wCtx.fillStyle = '#0b0d17';
+        wCtx.fill();
+        wCtx.lineWidth = 3;
+        wCtx.strokeStyle = '#ffffff';
+        wCtx.stroke();
+
+        // Pointeur en haut
+        wCtx.save();
+        wCtx.translate(cx, 12);
+        wCtx.beginPath();
+        wCtx.moveTo(-12, -4);
+        wCtx.lineTo(12, -4);
+        wCtx.lineTo(0, 22);
+        wCtx.closePath();
+        wCtx.fillStyle = '#ffffff';
+        wCtx.strokeStyle = '#0b0d17';
+        wCtx.lineWidth = 2.5;
+        wCtx.fill();
+        wCtx.stroke();
+        wCtx.restore();
+      }
+
+      function getCurrentSegment() {
+        const active = getActivePlayers();
+        if (active.length === 0) return -1;
+        const arc = (Math.PI * 2) / active.length;
+        let norm = (-Math.PI / 2 - wheelState.angle) % (Math.PI * 2);
+        if (norm < 0) norm += Math.PI * 2;
+        return Math.floor(norm / arc) % active.length;
+      }
+
+      function spinWheel() {
+        const active = getActivePlayers();
+        if (wheelState.spinning || active.length < 2) return;
+        ensureAudio();
+        wheelState.spinning = true;
+        wheelState.velocity = 0.36 + Math.random() * 0.24;
+        spinBtn.disabled = true;
+        animateWheel();
+      }
+
+      function animateWheel() {
+        if (!wheelState.spinning) return;
+
+        wheelState.angle += wheelState.velocity;
+        wheelState.velocity *= 0.986;
+
+        const seg = getCurrentSegment();
+        if (seg !== wheelState.lastSeg) {
+          wheelState.lastSeg = seg;
+          SFX.wheelTick();
+          vibrate(8);
+        }
+
+        drawWheel();
+
+        if (wheelState.velocity > 0.0022) {
+          requestAnimationFrame(animateWheel);
+        } else {
+          wheelState.spinning = false;
+          wheelState.velocity = 0;
+          const active = getActivePlayers();
+          const winIdx = getCurrentSegment();
+          const winner = active[winIdx];
+
+          if (winner) {
+            SFX.win();
+            vibrate([50, 35, 90]);
+            modalWinnerName.textContent = winner.name;
+            winnerModal.classList.add('visible');
+            launchConfetti();
+
+            if (elimToggle.checked) {
+              winner.eliminated = true;
+              savePlayers();
+            }
+          }
+          renderChips();
+          drawWheel();
+        }
+      }
+
+      spinBtn.addEventListener('click', spinWheel);
+      wheelCanvas.addEventListener('click', spinWheel);
+      modalCloseBtn.addEventListener('click', () => {
+        winnerModal.classList.remove('visible');
+      });
+
+      // =========================================================================
+      // 5. CONFETTIS
+      // =========================================================================
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const cCtx = confettiCanvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiRunning = false;
+
+      function resizeConfetti() {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeConfetti);
+      resizeConfetti();
+
+      function launchConfetti() {
+        resizeConfetti();
+        confettiParticles = [];
+        for (let i = 0; i < 90; i++) {
+          const col = NEON_PALETTE[i % NEON_PALETTE.length].hex;
+          confettiParticles.push({
+            x: window.innerWidth / 2 + (Math.random() - 0.5) * 140,
+            y: window.innerHeight / 2 - 40,
+            vx: (Math.random() - 0.5) * 14,
+            vy: -Math.random() * 13 - 4,
+            size: Math.random() * 7 + 5,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.25,
+            color: col,
+            life: 1
+          });
+        }
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(renderConfetti);
+        }
+      }
+
+      function renderConfetti() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.35;
+          p.rot += p.vrot;
+          p.life -= 0.011;
+          if (p.life > 0) {
+            cCtx.save();
+            cCtx.globalAlpha = Math.max(0, p.life);
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate(p.rot);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            cCtx.restore();
+          }
+        });
+
+        confettiParticles = confettiParticles.filter(p => p.life > 0);
+        if (confettiParticles.length > 0) {
+          requestAnimationFrame(renderConfetti);
+        } else {
+          confettiRunning = false;
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      // Initialisation Roulette
+      loadPlayers();
+      renderChips();
+    })();
+  </script>
+</body>
+</html>
